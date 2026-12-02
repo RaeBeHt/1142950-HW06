@@ -82,7 +82,6 @@ const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const $=s=>document.querySelector(s), board=$('#board'), msg=$('#msg');
 let b, over, busy, score={w:0,d:0,l:0}, easy=false, sound=true, actx;
 
-// ---- 音效 (WebAudio,不需外部檔案) ----
 function beep(f,d,type='sine',v=.15){ if(!sound)return; actx=actx||new (window.AudioContext||webkitAudioContext)();
   const o=actx.createOscillator(),g=actx.createGain(); o.type=type;o.frequency.value=f;
   g.gain.setValueAtTime(v,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);
@@ -91,7 +90,6 @@ const sfx={x:()=>{beep(520,.08,'triangle');beep(380,.12,'triangle')},o:()=>{beep
   win:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.3,'triangle'),i*110)),
   lose:()=>[300,240,180].forEach((f,i)=>setTimeout(()=>beep(f,.35,'sawtooth',.08),i*160)),draw:()=>beep(330,.4)};
 
-// ---- 建立棋盤 ----
 function init(){
   b=Array(9).fill(null);over=false;busy=false;
   board.querySelectorAll('.cell,.ink').forEach(e=>e.remove());
@@ -114,7 +112,6 @@ function place(i,p){
   ripple(i,p==='O');
 }
 
-// ---- Minimax:電腦不敗 ----
 function winner(s){for(const [a,c,d] of LINES) if(s[a]&&s[a]===s[c]&&s[a]===s[d]) return {w:s[a],l:[a,c,d]};
   return s.every(Boolean)?{w:'D'}:null;}
 function minimax(s,turn,depth){
@@ -131,7 +128,6 @@ function aiMove(){
     if(v>best){best=v;picks=[i]}else if(v===best)picks.push(i);}
   return picks[Math.floor(Math.random()*picks.length)];}
 
-// ---- 流程 ----
 function play(i,e){
   if(over||busy||b[i])return; busy=true; place(i,'X');
   if(check())return;
@@ -154,7 +150,7 @@ function drawWin(l){
   const p=i=>[(i%3)*100+50,Math.floor(i/3)*100+50];const [x1,y1]=p(l[0]),[x2,y2]=p(l[2]);
   const dx=(x2-x1)*.2,dy=(y2-y1)*.2;
   $('#win').innerHTML=`<line x1="${x1-dx}" y1="${y1-dy}" x2="${x2+dx}" y2="${y2+dy}"/>`;}
-function burst(){ // 墨點彩帶
+function burst(){
   const cols=['#1d1b19','#c4301c','#b8892b'];
   for(let k=0;k<40;k++){const d=document.createElement('div');d.className='dot';
     d.style.background=cols[k%3];d.style.left='50%';d.style.top='45%';document.body.appendChild(d);
@@ -162,7 +158,6 @@ function burst(){ // 墨點彩帶
     d.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${Math.cos(a)*s}px,${Math.sin(a)*s+160}px) scale(.2)`,opacity:0}],
       {duration:900+Math.random()*600,easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>d.remove();}}
 
-// 棋盤隨滑鼠微傾斜
 document.addEventListener('mousemove',e=>{
   const x=(e.clientX/innerWidth-.5)*8,y=(e.clientY/innerHeight-.5)*-8;
   board.style.transform=`rotateX(${y}deg) rotateY(${x}deg)`;});
