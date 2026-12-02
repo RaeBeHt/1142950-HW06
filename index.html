@@ -11,7 +11,7 @@ body{min-height:100vh;display:grid;place-items:center;font-family:"Noto Serif TC
 background:var(--paper);
 background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/><feColorMatrix values='0 0 0 0 .3 0 0 0 0 .22 0 0 0 0 .1 0 0 0 .18 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
 radial-gradient(ellipse at 50% 30%,#f6efdf,#d9ccb0);overflow-x:hidden}
-main{width:min(92vw,460px);padding:20px 0;text-align:center}
+main{position:relative;z-index:1;width:min(92vw,460px);padding:20px 0;text-align:center}
 h1{font-size:2rem;letter-spacing:.5em;margin-right:-.5em;font-weight:900}
 .sub{font-size:.8rem;opacity:.6;letter-spacing:.2em;margin:4px 0 14px}
 .score{display:flex;justify-content:space-between;font-size:.95rem;margin-bottom:14px;padding:0 6px;border-bottom:2px solid var(--line)}
@@ -31,7 +31,7 @@ h1{font-size:2rem;letter-spacing:.5em;margin-right:-.5em;font-weight:900}
 .x path{stroke:var(--ink);stroke-width:11;stroke-linecap:round;fill:none;stroke-dasharray:100;stroke-dashoffset:100;animation:draw2 .28s ease-out forwards}
 .x path:nth-child(2){animation-delay:.14s}
 @keyframes draw2{to{stroke-dashoffset:0}}
-.o{animation:stamp .4s cubic-bezier(.2,1.6,.4,1)}
+.o{animation:stamp .4s cubic-bezier(.2,1.6,.4,1) forwards}
 @keyframes stamp{0%{transform:scale(2.2) rotate(-25deg);opacity:0}60%{opacity:1}100%{transform:scale(1) rotate(var(--r))}}
 .o circle{fill:none;stroke:var(--seal);stroke-width:12;filter:url(#rough)}
 .o text{fill:var(--seal);font:900 26px "Noto Serif TC",serif}
@@ -39,19 +39,37 @@ h1{font-size:2rem;letter-spacing:.5em;margin-right:-.5em;font-weight:900}
 .ink.red{background:radial-gradient(circle,rgba(196,48,28,.4),transparent 70%)}
 @keyframes ink{to{transform:scale(1);opacity:0}}
 #win{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
-#win line{stroke:var(--seal);stroke-width:9;stroke-linecap:round;opacity:.85;stroke-dasharray:400;stroke-dashoffset:400;animation:draw .5s .1s forwards;filter:url(#rough)}
+#win path{fill:var(--ink);opacity:.92;filter:url(#dry);transform-box:fill-box;transform-origin:0 50%;animation:sweep .6s .1s cubic-bezier(.3,.7,.3,1) both}
+#win.red path{fill:var(--seal)}
+@keyframes sweep{from{scale:0 1}}
 .cell.dim svg{opacity:.25;transition:.4s}
+.cell.pop{animation:pop .55s var(--d) both}
+@keyframes pop{40%{scale:1.28}70%{scale:.94}}
+.splat{position:absolute;border-radius:50%;background:var(--ink);pointer-events:none;z-index:2}
+#mt{position:fixed;left:-10%;bottom:0;width:120%;height:46vh;z-index:0;pointer-events:none}
+#mt g{transition:transform .25s ease-out}
+.drop{position:relative;display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--ink);animation:dropin 1.4s infinite}
+.drop::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--ink);animation:ring 1.4s infinite}
+@keyframes ring{from{transform:scale(1);opacity:.7}to{transform:scale(4.5);opacity:0}}
+@keyframes dropin{0%{transform:translateY(-16px) scaleY(1.7);opacity:0}30%{transform:none;opacity:1}100%{opacity:1}}
 #msg{height:3.2rem;margin:14px 0 6px;font-size:1.15rem;letter-spacing:.15em;display:flex;align-items:center;justify-content:center;gap:12px}
 .seal{display:inline-grid;place-items:center;width:2.6rem;height:2.6rem;background:var(--seal);color:#f5e9d3;font-weight:900;font-size:1.5rem;border-radius:4px;transform:rotate(-8deg);animation:stamp2 .45s cubic-bezier(.2,1.6,.4,1);--r:-8deg;box-shadow:inset 0 0 0 2px #f5e9d333}
 @keyframes stamp2{from{transform:scale(3) rotate(15deg);opacity:0}}
 .ctrl{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .ctrl button{font:inherit;font-size:.85rem;padding:8px 16px;background:transparent;border:2px solid var(--line);color:var(--ink);cursor:pointer;border-radius:2px;transition:.2s}
-.ctrl button:hover{background:var(--ink);color:var(--paper);transform:translateY(-2px) rotate(-1deg)}
+.ctrl+.ctrl{margin-top:10px}
+.ctrl button:disabled{opacity:.35;cursor:not-allowed}
+.ctrl button:hover:not(:disabled){background:var(--ink);color:var(--paper);transform:translateY(-2px) rotate(-1deg)}
 .ctrl button[aria-pressed=true]{background:var(--seal);border-color:var(--seal);color:#fff}
 .dot{position:fixed;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:9}
 </style>
 </head>
 <body>
+<svg id="mt" viewBox="0 0 1000 300" preserveAspectRatio="xMidYMax slice">
+  <g data-k="10"><path fill="#1d1b19" fill-opacity=".07" d="M0 300 L0 200 C80 150 140 120 220 170 C300 90 380 60 470 140 C560 100 640 120 720 170 C800 120 900 90 1000 160 L1000 300Z"/></g>
+  <g data-k="22"><path fill="#1d1b19" fill-opacity=".1" d="M0 300 L0 240 C100 200 180 190 280 230 C380 170 470 180 560 225 C660 190 780 170 880 220 C930 200 970 205 1000 215 L1000 300Z"/></g>
+  <g data-k="36"><path fill="#1d1b19" fill-opacity=".14" d="M0 300 L0 270 C150 250 300 262 450 268 C600 255 800 262 1000 258 L1000 300Z"/></g>
+</svg>
 <main>
   <h1>墨 印 棋</h1>
   <p class="sub">你執墨「X」 ・ 電腦蓋印「O」</p>
@@ -69,18 +87,24 @@ h1{font-size:2rem;letter-spacing:.5em;margin-right:-.5em;font-weight:900}
   </div>
   <div id="msg">輪到你了</div>
   <div class="ctrl">
+    <button class="lv" data-l="easy" aria-pressed="false">簡單</button>
+    <button class="lv" data-l="mid" aria-pressed="false">普通</button>
+    <button class="lv" data-l="hard" aria-pressed="true">不敗</button>
+  </div>
+  <div class="ctrl">
+    <button id="undo" disabled>悔棋</button>
     <button id="again">再來一局</button>
-    <button id="easy" aria-pressed="false">放水模式</button>
     <button id="snd" aria-pressed="true">音效</button>
   </div>
 </main>
 
-<svg width="0" height="0" style="position:absolute"><filter id="rough"><feTurbulence baseFrequency=".04" numOctaves="2" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="4"/></filter></svg>
+<svg width="0" height="0" style="position:absolute"><filter id="dry" filterUnits="userSpaceOnUse" x="-300" y="-300" width="600" height="600"><feTurbulence type="fractalNoise" baseFrequency=".018 .85" numOctaves="3" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 9 0 0 0 -3.7" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter><filter id="rough"><feTurbulence baseFrequency=".04" numOctaves="2" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="4"/></filter></svg>
 
 <script>
 const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const $=s=>document.querySelector(s), board=$('#board'), msg=$('#msg');
-let b, over, busy, score={w:0,d:0,l:0}, easy=false, sound=true, actx;
+let b, over, busy, score={w:0,d:0,l:0}, level='hard', hist=[], res=null, sound=true, actx;
+const RATE={easy:.7,mid:.3,hard:0};
 
 function beep(f,d,type='sine',v=.15){ if(!sound)return; actx=actx||new (window.AudioContext||webkitAudioContext)();
   const o=actx.createOscillator(),g=actx.createGain(); o.type=type;o.frequency.value=f;
@@ -91,12 +115,12 @@ const sfx={x:()=>{beep(520,.08,'triangle');beep(380,.12,'triangle')},o:()=>{beep
   lose:()=>[300,240,180].forEach((f,i)=>setTimeout(()=>beep(f,.35,'sawtooth',.08),i*160)),draw:()=>beep(330,.4)};
 
 function init(){
-  b=Array(9).fill(null);over=false;busy=false;
-  board.querySelectorAll('.cell,.ink').forEach(e=>e.remove());
+  b=Array(9).fill(null);over=false;busy=false;hist=[];res=null;
+  board.querySelectorAll('.cell,.ink,.splat').forEach(e=>e.remove());
   $('#win').innerHTML='';
   for(let i=0;i<9;i++){const c=document.createElement('button');c.className='cell empty';c.dataset.i=i;c.dataset.ghost='×';
     c.setAttribute('aria-label','第'+(i+1)+'格');c.onclick=e=>play(i,e);board.appendChild(c);}
-  msg.textContent='輪到你了(你先手)';
+  msg.textContent='輪到你了(你先手)';sync();
 }
 const cell=i=>board.querySelectorAll('.cell')[i];
 
@@ -104,9 +128,17 @@ function ripple(i,red){const r=document.createElement('div');r.className='ink'+(
   const c=cell(i);r.style.cssText=`left:${c.offsetLeft-c.offsetWidth*.25}px;top:${c.offsetTop-c.offsetHeight*.25}px;width:${c.offsetWidth*1.5}px;height:${c.offsetHeight*1.5}px`;
   board.appendChild(r);setTimeout(()=>r.remove(),800);}
 
+function splat(i){
+  const c=cell(i),cx=c.offsetLeft+c.offsetWidth/2,cy=c.offsetTop+c.offsetHeight/2;
+  for(let k=0;k<10;k++){
+    const d=document.createElement('div'),z=3+Math.random()*7,a=Math.random()*6.283,r=c.offsetWidth*(.4+Math.random()*.35);
+    d.className='splat';d.style.cssText=`left:${cx}px;top:${cy}px;width:${z}px;height:${z}px`;board.appendChild(d);
+    const at=`translate(calc(-50% + ${Math.cos(a)*r}px),calc(-50% + ${Math.sin(a)*r}px))`;
+    d.animate([{transform:'translate(-50%,-50%) scale(0)',opacity:1},{transform:at+' scale(1)',opacity:1,offset:.35},{transform:at+' scale(1)',opacity:0}],
+      {duration:1000,delay:180+Math.random()*120,fill:'backwards',easing:'ease-out'}).onfinish=()=>d.remove();}}
 function place(i,p){
-  b[i]=p;const c=cell(i);c.classList.remove('empty');c.disabled=true;
-  if(p==='X'){c.innerHTML='<svg class="x" viewBox="0 0 100 100"><path d="M12 14 L88 86" pathLength="100"/><path d="M88 12 L14 88" pathLength="100"/></svg>';sfx.x();}
+  b[i]=p;hist.push([i,p]);const c=cell(i);c.classList.remove('empty');c.disabled=true;
+  if(p==='X'){c.innerHTML='<svg class="x" viewBox="0 0 100 100"><path d="M12 14 L88 86" pathLength="100"/><path d="M88 12 L14 88" pathLength="100"/></svg>';sfx.x();splat(i);}
   else{const r=(Math.random()*16-8).toFixed(1);c.innerHTML=`<svg class="o" style="--r:${r}deg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40"/><text x="50" y="62" text-anchor="middle">印</text></svg>`;
     sfx.o();board.classList.add('thud');setTimeout(()=>board.classList.remove('thud'),350);}
   ripple(i,p==='O');
@@ -122,34 +154,47 @@ function minimax(s,turn,depth){
   return best;}
 function aiMove(){
   const free=b.map((v,i)=>v?null:i).filter(v=>v!==null);
-  if(easy&&Math.random()<.45) return free[Math.floor(Math.random()*free.length)];
+  if(Math.random()<RATE[level]) return free[Math.floor(Math.random()*free.length)];
   let best=-99,picks=[];
   for(const i of free){b[i]='O';const v=minimax(b,'X',1);b[i]=null;
     if(v>best){best=v;picks=[i]}else if(v===best)picks.push(i);}
   return picks[Math.floor(Math.random()*picks.length)];}
 
 function play(i,e){
-  if(over||busy||b[i])return; busy=true; place(i,'X');
-  if(check())return;
-  msg.textContent='電腦沉思中⋯';
-  setTimeout(()=>{place(aiMove(),'O'); if(!check()){busy=false;msg.textContent='輪到你了';}},650+Math.random()*350);
+  if(over||busy||b[i])return; busy=true;place(i,'X');sync();
+  if(check()){sync();return;}
+  msg.innerHTML='<span class="drop"></span><span>電腦沉思中</span>';
+  setTimeout(()=>{place(aiMove(),'O'); if(!check()){busy=false;msg.textContent='輪到你了';}sync();},650+Math.random()*350);
 }
 function check(){
   const r=winner(b); if(!r)return false; over=true;busy=false;
-  if(r.w==='D'){score.d++;end('和','平分秋色');sfx.draw();}
+  if(r.w==='D'){score.d++;res='d';end('和','平分秋色');sfx.draw();}
   else{
-    drawWin(r.l);
-    board.querySelectorAll('.cell').forEach((c,i)=>{if(!r.l.includes(i))c.classList.add('dim')});
-    if(r.w==='X'){score.w++;end('勝','你贏了!');sfx.win();burst();}
-    else{score.l++;end('敗','電腦獲勝,再挑戰吧');sfx.lose();}
+    drawWin(r.l,r.w);
+    board.querySelectorAll('.cell').forEach((c,i)=>{if(r.l.includes(i)){c.style.setProperty('--d',(.5+r.l.indexOf(i)*.18)+'s');c.classList.add('pop')}else c.classList.add('dim')});
+    if(r.w==='X'){score.w++;res='w';end('勝','你贏了!');sfx.win();burst();}
+    else{score.l++;res='l';end('敗','電腦獲勝,再挑戰吧');sfx.lose();}
   }
-  $('#sw').textContent=score.w;$('#sd').textContent=score.d;$('#sl').textContent=score.l;
+  showScore();
   return true;}
+function showScore(){$('#sw').textContent=score.w;$('#sd').textContent=score.d;$('#sl').textContent=score.l;}
+function sync(){$('#undo').disabled=busy||!hist.length;}
+function unplace(i){b[i]=null;const c=cell(i);c.innerHTML='';c.disabled=false;c.classList.add('empty');}
+function undo(){
+  if(busy||!hist.length)return;
+  if(over){score[res]--;showScore();over=false;res=null;$('#win').innerHTML='';
+    board.querySelectorAll('.cell').forEach(c=>c.classList.remove('dim','pop'));}
+  const m=hist.pop();unplace(m[0]);
+  if(m[1]==='O'&&hist.length)unplace(hist.pop()[0]);
+  msg.textContent='已悔棋,重新下一步吧';sync();}
 function end(ch,t){msg.innerHTML=`<span class="seal">${ch}</span><span>${t}</span>`;}
-function drawWin(l){
-  const p=i=>[(i%3)*100+50,Math.floor(i/3)*100+50];const [x1,y1]=p(l[0]),[x2,y2]=p(l[2]);
-  const dx=(x2-x1)*.2,dy=(y2-y1)*.2;
-  $('#win').innerHTML=`<line x1="${x1-dx}" y1="${y1-dy}" x2="${x2+dx}" y2="${y2+dy}"/>`;}
+function drawWin(l,w){
+  const p=i=>[(i%3)*100+50,Math.floor(i/3)*100+50];
+  const [x1,y1]=p(l[0]),[x2,y2]=p(l[2]);
+  const dx=x2-x1,dy=y2-y1,h=Math.hypot(dx,dy)*.7,a=Math.atan2(dy,dx)*180/Math.PI;
+  const d=`M${-h} 0 C${-h*.9} -9 ${-h*.4} -13 0 -11 C${h*.5} -12 ${h*.9} -8 ${h} -1 C${h*.92} 8 ${h*.45} 13 ${-h*.1} 11 C${-h*.6} 12 ${-h*.95} 8 ${-h} 0Z`;
+  const win=$('#win');win.setAttribute('class',w==='X'?'':'red');
+  win.innerHTML=`<g transform="translate(${(x1+x2)/2} ${(y1+y2)/2}) rotate(${a})"><path d="${d}"/></g>`;}
 function burst(){
   const cols=['#1d1b19','#c4301c','#b8892b'];
   for(let k=0;k<40;k++){const d=document.createElement('div');d.className='dot';
@@ -160,10 +205,13 @@ function burst(){
 
 document.addEventListener('mousemove',e=>{
   const x=(e.clientX/innerWidth-.5)*8,y=(e.clientY/innerHeight-.5)*-8;
-  board.style.transform=`rotateX(${y}deg) rotateY(${x}deg)`;});
+  board.style.transform=`rotateX(${y}deg) rotateY(${x}deg)`;
+  document.querySelectorAll('#mt g').forEach(g=>g.style.transform=`translateX(${-(e.clientX/innerWidth-.5)*g.dataset.k*2}px)`);});
 
 $('#again').onclick=init;
-$('#easy').onclick=e=>{easy=!easy;e.target.setAttribute('aria-pressed',easy);e.target.textContent=easy?'放水模式:開':'放水模式';};
+$('#undo').onclick=undo;
+document.querySelectorAll('.lv').forEach(btn=>btn.onclick=()=>{level=btn.dataset.l;
+  document.querySelectorAll('.lv').forEach(x=>x.setAttribute('aria-pressed',x===btn));});
 $('#snd').onclick=e=>{sound=!sound;e.target.setAttribute('aria-pressed',sound);};
 init();
 </script>
