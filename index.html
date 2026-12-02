@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HW06-1142950-張祐愷 井字棋</title>
+<style>
+:root{--paper:#efe6d2;--ink:#1d1b19;--seal:#c4301c;--line:#3a342c;}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;display:grid;place-items:center;font-family:"Noto Serif TC","PMingLiU",serif;color:var(--ink);
+background:var(--paper);
+background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/><feColorMatrix values='0 0 0 0 .3 0 0 0 0 .22 0 0 0 0 .1 0 0 0 .18 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+radial-gradient(ellipse at 50% 30%,#f6efdf,#d9ccb0);overflow-x:hidden}
+main{width:min(92vw,460px);padding:20px 0;text-align:center}
+h1{font-size:2rem;letter-spacing:.5em;margin-right:-.5em;font-weight:900}
+.sub{font-size:.8rem;opacity:.6;letter-spacing:.2em;margin:4px 0 14px}
+.score{display:flex;justify-content:space-between;font-size:.95rem;margin-bottom:14px;padding:0 6px;border-bottom:2px solid var(--line)}
+.score b{font-size:1.4rem;margin:0 4px}
+.stage{perspective:800px}
+#board{position:relative;aspect-ratio:1;display:grid;grid-template-columns:repeat(3,1fr);transition:transform .15s ease-out;transform-style:preserve-3d}
+#board.thud{animation:thud .35s}
+@keyframes thud{30%{transform:translateY(5px) scale(.99)}}
+.cell{position:relative;background:none;border:0;cursor:pointer;outline:0}
+.cell:focus-visible{background:rgba(196,48,28,.08)}
+.cell svg{position:absolute;inset:14%;width:72%;height:72%;overflow:visible;pointer-events:none}
+.cell.empty:hover::after{content:attr(data-ghost);position:absolute;inset:0;display:grid;place-items:center;font-size:3rem;opacity:.13}
+.grid{position:absolute;inset:0;pointer-events:none}
+.grid path{stroke:var(--line);stroke-width:5;stroke-linecap:round;fill:none;stroke-dasharray:320;stroke-dashoffset:320;animation:draw .9s forwards}
+.grid path:nth-child(2){animation-delay:.12s}.grid path:nth-child(3){animation-delay:.24s}.grid path:nth-child(4){animation-delay:.36s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.x path{stroke:var(--ink);stroke-width:11;stroke-linecap:round;fill:none;stroke-dasharray:100;stroke-dashoffset:100;animation:draw2 .28s ease-out forwards}
+.x path:nth-child(2){animation-delay:.14s}
+@keyframes draw2{to{stroke-dashoffset:0}}
+.o{animation:stamp .4s cubic-bezier(.2,1.6,.4,1)}
+@keyframes stamp{0%{transform:scale(2.2) rotate(-25deg);opacity:0}60%{opacity:1}100%{transform:scale(1) rotate(var(--r))}}
+.o circle{fill:none;stroke:var(--seal);stroke-width:12;filter:url(#rough)}
+.o text{fill:var(--seal);font:900 26px "Noto Serif TC",serif}
+.ink{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(29,27,25,.35),transparent 70%);transform:scale(0);animation:ink .7s ease-out forwards}
+.ink.red{background:radial-gradient(circle,rgba(196,48,28,.4),transparent 70%)}
+@keyframes ink{to{transform:scale(1);opacity:0}}
+#win{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+#win line{stroke:var(--seal);stroke-width:9;stroke-linecap:round;opacity:.85;stroke-dasharray:400;stroke-dashoffset:400;animation:draw .5s .1s forwards;filter:url(#rough)}
+.cell.dim svg{opacity:.25;transition:.4s}
+#msg{height:3.2rem;margin:14px 0 6px;font-size:1.15rem;letter-spacing:.15em;display:flex;align-items:center;justify-content:center;gap:12px}
+.seal{display:inline-grid;place-items:center;width:2.6rem;height:2.6rem;background:var(--seal);color:#f5e9d3;font-weight:900;font-size:1.5rem;border-radius:4px;transform:rotate(-8deg);animation:stamp2 .45s cubic-bezier(.2,1.6,.4,1);--r:-8deg;box-shadow:inset 0 0 0 2px #f5e9d333}
+@keyframes stamp2{from{transform:scale(3) rotate(15deg);opacity:0}}
+.ctrl{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.ctrl button{font:inherit;font-size:.85rem;padding:8px 16px;background:transparent;border:2px solid var(--line);color:var(--ink);cursor:pointer;border-radius:2px;transition:.2s}
+.ctrl button:hover{background:var(--ink);color:var(--paper);transform:translateY(-2px) rotate(-1deg)}
+.ctrl button[aria-pressed=true]{background:var(--seal);border-color:var(--seal);color:#fff}
+.dot{position:fixed;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:9}
+</style>
+</head>
+<body>
+<main>
+  <h1>墨 印 棋</h1>
+  <p class="sub">你執墨「X」 ・ 電腦蓋印「O」</p>
+  <div class="score">
+    <span>你 <b id="sw">0</b></span><span>和 <b id="sd">0</b></span><span>電腦 <b id="sl">0</b></span>
+  </div>
+  <div class="stage">
+    <div id="board">
+      <svg class="grid" viewBox="0 0 300 300">
+        <path d="M100 8 C98 90 103 210 100 292"/><path d="M200 8 C203 100 197 200 200 292"/>
+        <path d="M8 100 C90 103 210 97 292 100"/><path d="M8 200 C100 197 200 203 292 200"/>
+      </svg>
+      <svg id="win" viewBox="0 0 300 300"></svg>
+    </div>
+  </div>
+  <div id="msg">輪到你了</div>
+  <div class="ctrl">
+    <button id="again">再來一局</button>
+    <button id="easy" aria-pressed="false">放水模式</button>
+    <button id="snd" aria-pressed="true">音效</button>
+  </div>
+</main>
+
+<svg width="0" height="0" style="position:absolute"><filter id="rough"><feTurbulence baseFrequency=".04" numOctaves="2" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="4"/></filter></svg>
+
+<script>
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const $=s=>document.querySelector(s), board=$('#board'), msg=$('#msg');
+let b, over, busy, score={w:0,d:0,l:0}, easy=false, sound=true, actx;
+
+// ---- 音效 (WebAudio,不需外部檔案) ----
+function beep(f,d,type='sine',v=.15){ if(!sound)return; actx=actx||new (window.AudioContext||webkitAudioContext)();
+  const o=actx.createOscillator(),g=actx.createGain(); o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(v,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);
+  o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d);}
+const sfx={x:()=>{beep(520,.08,'triangle');beep(380,.12,'triangle')},o:()=>{beep(90,.25,'sine',.35);beep(60,.3,'sine',.3)},
+  win:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.3,'triangle'),i*110)),
+  lose:()=>[300,240,180].forEach((f,i)=>setTimeout(()=>beep(f,.35,'sawtooth',.08),i*160)),draw:()=>beep(330,.4)};
+
+// ---- 建立棋盤 ----
+function init(){
+  b=Array(9).fill(null);over=false;busy=false;
+  board.querySelectorAll('.cell,.ink').forEach(e=>e.remove());
+  $('#win').innerHTML='';
+  for(let i=0;i<9;i++){const c=document.createElement('button');c.className='cell empty';c.dataset.i=i;c.dataset.ghost='×';
+    c.setAttribute('aria-label','第'+(i+1)+'格');c.onclick=e=>play(i,e);board.appendChild(c);}
+  msg.textContent='輪到你了(你先手)';
+}
+const cell=i=>board.querySelectorAll('.cell')[i];
+
+function ripple(i,red){const r=document.createElement('div');r.className='ink'+(red?' red':'');
+  const c=cell(i);r.style.cssText=`left:${c.offsetLeft-c.offsetWidth*.25}px;top:${c.offsetTop-c.offsetHeight*.25}px;width:${c.offsetWidth*1.5}px;height:${c.offsetHeight*1.5}px`;
+  board.appendChild(r);setTimeout(()=>r.remove(),800);}
+
+function place(i,p){
+  b[i]=p;const c=cell(i);c.classList.remove('empty');c.disabled=true;
+  if(p==='X'){c.innerHTML='<svg class="x" viewBox="0 0 100 100"><path d="M12 14 L88 86" pathLength="100"/><path d="M88 12 L14 88" pathLength="100"/></svg>';sfx.x();}
+  else{const r=(Math.random()*16-8).toFixed(1);c.innerHTML=`<svg class="o" style="--r:${r}deg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40"/><text x="50" y="62" text-anchor="middle">印</text></svg>`;
+    sfx.o();board.classList.add('thud');setTimeout(()=>board.classList.remove('thud'),350);}
+  ripple(i,p==='O');
+}
+
+// ---- Minimax:電腦不敗 ----
+function winner(s){for(const [a,c,d] of LINES) if(s[a]&&s[a]===s[c]&&s[a]===s[d]) return {w:s[a],l:[a,c,d]};
+  return s.every(Boolean)?{w:'D'}:null;}
+function minimax(s,turn,depth){
+  const r=winner(s); if(r) return r.w==='O'?10-depth:r.w==='X'?depth-10:0;
+  let best=turn==='O'?-99:99;
+  for(let i=0;i<9;i++) if(!s[i]){s[i]=turn;const v=minimax(s,turn==='O'?'X':'O',depth+1);s[i]=null;
+    best=turn==='O'?Math.max(best,v):Math.min(best,v);}
+  return best;}
+function aiMove(){
+  const free=b.map((v,i)=>v?null:i).filter(v=>v!==null);
+  if(easy&&Math.random()<.45) return free[Math.floor(Math.random()*free.length)];
+  let best=-99,picks=[];
+  for(const i of free){b[i]='O';const v=minimax(b,'X',1);b[i]=null;
+    if(v>best){best=v;picks=[i]}else if(v===best)picks.push(i);}
+  return picks[Math.floor(Math.random()*picks.length)];}
+
+// ---- 流程 ----
+function play(i,e){
+  if(over||busy||b[i])return; busy=true; place(i,'X');
+  if(check())return;
+  msg.textContent='電腦沉思中⋯';
+  setTimeout(()=>{place(aiMove(),'O'); if(!check()){busy=false;msg.textContent='輪到你了';}},650+Math.random()*350);
+}
+function check(){
+  const r=winner(b); if(!r)return false; over=true;busy=false;
+  if(r.w==='D'){score.d++;end('和','平分秋色');sfx.draw();}
+  else{
+    drawWin(r.l);
+    board.querySelectorAll('.cell').forEach((c,i)=>{if(!r.l.includes(i))c.classList.add('dim')});
+    if(r.w==='X'){score.w++;end('勝','你贏了!');sfx.win();burst();}
+    else{score.l++;end('敗','電腦獲勝,再挑戰吧');sfx.lose();}
+  }
+  $('#sw').textContent=score.w;$('#sd').textContent=score.d;$('#sl').textContent=score.l;
+  return true;}
+function end(ch,t){msg.innerHTML=`<span class="seal">${ch}</span><span>${t}</span>`;}
+function drawWin(l){
+  const p=i=>[(i%3)*100+50,Math.floor(i/3)*100+50];const [x1,y1]=p(l[0]),[x2,y2]=p(l[2]);
+  const dx=(x2-x1)*.2,dy=(y2-y1)*.2;
+  $('#win').innerHTML=`<line x1="${x1-dx}" y1="${y1-dy}" x2="${x2+dx}" y2="${y2+dy}"/>`;}
+function burst(){ // 墨點彩帶
+  const cols=['#1d1b19','#c4301c','#b8892b'];
+  for(let k=0;k<40;k++){const d=document.createElement('div');d.className='dot';
+    d.style.background=cols[k%3];d.style.left='50%';d.style.top='45%';document.body.appendChild(d);
+    const a=Math.random()*Math.PI*2,s=120+Math.random()*260;
+    d.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${Math.cos(a)*s}px,${Math.sin(a)*s+160}px) scale(.2)`,opacity:0}],
+      {duration:900+Math.random()*600,easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>d.remove();}}
+
+// 棋盤隨滑鼠微傾斜
+document.addEventListener('mousemove',e=>{
+  const x=(e.clientX/innerWidth-.5)*8,y=(e.clientY/innerHeight-.5)*-8;
+  board.style.transform=`rotateX(${y}deg) rotateY(${x}deg)`;});
+
+$('#again').onclick=init;
+$('#easy').onclick=e=>{easy=!easy;e.target.setAttribute('aria-pressed',easy);e.target.textContent=easy?'放水模式:開':'放水模式';};
+$('#snd').onclick=e=>{sound=!sound;e.target.setAttribute('aria-pressed',sound);};
+init();
+</script>
+</body>
+</html>
